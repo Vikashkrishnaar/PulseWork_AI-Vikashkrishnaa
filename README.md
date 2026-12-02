@@ -15,7 +15,11 @@ cp .env.example .env
 npm run dev
 ```
 
-In PowerShell, use `Copy-Item .env.example .env` instead of `cp`. The Tasks page also reads sample user data from JSONPlaceholder using the API client configured by `VITE_API_BASE_URL`. This is mock API data, not persistent or enterprise user data.
+In PowerShell, use `Copy-Item .env.example .env` instead of `cp`. The Tasks page reads sample user data from JSONPlaceholder by default. To point the Axios client at the local backend (including attachment uploads), set `VITE_API_BASE_URL=http://localhost:5000/api` in `.env` and restart Vite. Existing tasks in this demo are stored in browser `localStorage`; when editing one, paste the ID of an existing MongoDB task into the attachment section to upload an image to that backend task.
+
+## Task image attachments
+
+Start and configure the backend using [pulseworks-backend/README.md](./pulseworks-backend/README.md). Edit an existing MongoDB-backed task to attach a JPEG, PNG, or WEBP image (maximum 5 MB). Images are uploaded to Cloudinary; MongoDB stores the secure image URL and Cloudinary public ID. The backend endpoint is `POST /api/tasks/:id/attachments`, with a multipart form field named `attachment`.
 
 ## Available scripts
 

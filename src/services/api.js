@@ -7,3 +7,10 @@ export const api = axios.create({
     'Content-Type': 'application/json',
   },
 })
+
+export async function uploadTaskAttachment(taskId, file) {
+  const formData = new FormData()
+  formData.append('attachment', file)
+  const response = await api.post(`/tasks/${taskId}/attachments`, formData)
+  return response.data.data
+}

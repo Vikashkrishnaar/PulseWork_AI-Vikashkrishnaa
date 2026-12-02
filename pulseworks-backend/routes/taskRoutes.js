@@ -2,6 +2,9 @@ const express = require("express");
 const { body, param, validationResult } = require("express-validator");
 const Task = require("../models/Task");
 const User = require("../models/User");
+const cloudinary = require("../config/cloudinary");
+const { uploadAttachment, validateAttachmentContent } = require("../middleware/uploadMiddleware");
+const { Readable } = require("node:stream");
 
 const router = express.Router();
 const taskFields = [
@@ -131,6 +134,79 @@ const populateAssignee = {
   path: "assignedTo",
   select: "name email role",
 };
+
+function findTaskForAttachment(req, res, next) {
+  Task.findById(req.params.id)
+    .then((task) => {
+      if (!task) {
+        return res.status(404).json({ success: false, message: "Task not found." });
+      }
+      req.task = task;
+      next();
+    })
+    .catch(next);
+}
+
+function uploadToCloudinary(buffer) {
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      { folder: "pulseworks/tasks", resource_type: "image", secure: true },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result);
+      }
+    );
+    Readable.from([buffer]).pipe(uploadStream);
+  });
+}
+
+router.post(
+  "/:id/attachments",
+  param("id").isMongoId().withMessage("Task ID must be a valid MongoDB ID."),
+  validateRequest,
+  findTaskForAttachment,
+  uploadAttachment,
+  validateAttachmentContent,
+  async (req, res, next) => {
+    let uploadedImage;
+    try {
+      uploadedImage = await uploadToCloudinary(req.file.buffer);
+      if (!uploadedImage?.secure_url?.startsWith("https://") || !uploadedImage.public_id) {
+        throw new Error("Cloudinary returned incomplete image information.");
+      }
+    } catch (error) {
+      console.error("Cloudinary image upload failed:", error);
+      const uploadError = new Error("Image upload failed. Please try again.");
+      uploadError.statusCode = 500;
+      return next(uploadError);
+    }
+
+    req.task.attachmentUrl = uploadedImage.secure_url;
+    req.task.attachmentPublicId = uploadedImage.public_id;
+    try {
+      await req.task.save();
+    } catch (error) {
+      try {
+        await cloudinary.uploader.destroy(uploadedImage.public_id, { resource_type: "image" });
+      } catch (cleanupError) {
+        console.error("Could not remove orphaned Cloudinary image:", cleanupError);
+      }
+      console.error("Task attachment could not be saved:", error);
+      const saveError = new Error("The image uploaded, but the task could not be updated.");
+      saveError.statusCode = 500;
+      return next(saveError);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Attachment uploaded successfully",
+      data: {
+        attachmentUrl: req.task.attachmentUrl,
+        attachmentPublicId: req.task.attachmentPublicId,
+      },
+    });
+  }
+);
 
 router.get("/", async (req, res) => {
   const tasks = await Task.find()

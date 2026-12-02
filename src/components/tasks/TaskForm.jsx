@@ -1,10 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '../ui/Button'
 import { taskPriorities, taskSchema, taskStatuses } from '../../schemas/taskSchema'
+import { uploadTaskAttachment } from '../../services/api'
 
 const assignees = ['Maya Chen', 'Jordan Lee', 'Alex Morgan', 'Sam Rivera']
+const maxAttachmentSize = 5 * 1024 * 1024
+const allowedAttachmentTypes = ['image/jpeg', 'image/png', 'image/webp']
 
 function getDefaultValues(task) {
   return {
@@ -19,6 +23,11 @@ function getDefaultValues(task) {
 }
 
 export function TaskForm({ task, onCancel, onSubmit }) {
+  const [attachment, setAttachment] = useState(null)
+  const [attachmentLoading, setAttachmentLoading] = useState(false)
+  const [backendTaskId, setBackendTaskId] = useState(
+    task?._id ?? (/^[a-f\d]{24}$/i.test(task?.id ?? '') ? task.id : ''),
+  )
   const {
     register,
     handleSubmit,
@@ -41,6 +50,49 @@ export function TaskForm({ task, onCancel, onSubmit }) {
       console.error('Task could not be saved.', error)
       toast.error('Task could not be saved', { description: 'Please try again.' })
     }
+  }
+
+  async function uploadAttachment() {
+    const taskId = backendTaskId.trim()
+    if (!attachment || !taskId) return
+
+    setAttachmentLoading(true)
+    try {
+      const result = await uploadTaskAttachment(taskId, attachment)
+      onSubmit(
+        { attachmentUrl: result.attachmentUrl, attachmentPublicId: result.attachmentPublicId },
+        task?._id ? taskId : task.id,
+      )
+      setAttachment(null)
+      toast.success('Attachment uploaded successfully')
+    } catch (error) {
+      toast.error('Attachment could not be uploaded', {
+        description: error.response?.data?.message ?? 'Check the backend connection and try again.',
+      })
+    } finally {
+      setAttachmentLoading(false)
+    }
+  }
+
+  function selectAttachment(event) {
+    const file = event.target.files?.[0]
+    if (!file) {
+      setAttachment(null)
+      return
+    }
+    if (!allowedAttachmentTypes.includes(file.type)) {
+      event.target.value = ''
+      setAttachment(null)
+      toast.error('Choose a JPEG, PNG, or WEBP image')
+      return
+    }
+    if (file.size > maxAttachmentSize) {
+      event.target.value = ''
+      setAttachment(null)
+      toast.error('Image must be 5 MB or smaller')
+      return
+    }
+    setAttachment(file)
   }
 
   return (
@@ -113,6 +165,39 @@ export function TaskForm({ task, onCancel, onSubmit }) {
           )}
         />
       </label>
+
+      {task && (
+        <div className="form-field">
+          <span>Task attachment <small className="muted">(JPEG, PNG, or WEBP; max 5 MB)</small></span>
+          {!/^[a-f\d]{24}$/i.test(task._id ?? task.id) && (
+            <input
+              aria-label="MongoDB task ID for attachment upload"
+              placeholder="Paste an existing MongoDB task ID"
+              value={backendTaskId}
+              onChange={(event) => setBackendTaskId(event.target.value)}
+              disabled={attachmentLoading}
+            />
+          )}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={selectAttachment}
+            disabled={attachmentLoading}
+          />
+          {task.attachmentUrl && (
+            <img
+              src={task.attachmentUrl}
+              alt={`Attachment for ${task.title}`}
+              style={{ maxWidth: '100%', maxHeight: 180, objectFit: 'contain' }}
+            />
+          )}
+          {attachment && (
+            <Button type="button" onClick={uploadAttachment} disabled={attachmentLoading || !backendTaskId.trim()}>
+              {attachmentLoading ? 'Uploading…' : 'Upload image'}
+            </Button>
+          )}
+        </div>
+      )}
 
       <div className="form-actions">
         <Button type="button" variant="quiet" onClick={onCancel}>Cancel</Button>

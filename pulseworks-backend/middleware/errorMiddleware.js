@@ -6,7 +6,14 @@ function errorMiddleware(error, req, res, next) {
   let statusCode = error.statusCode || error.status || 500;
   let message = error.message || "An unexpected server error occurred.";
 
-  if (error.type === "entity.parse.failed") {
+  if (error.name === "MulterError") {
+    statusCode = 400;
+    message = error.code === "LIMIT_FILE_SIZE"
+      ? "Image size must not exceed 5 MB."
+      : error.code === "LIMIT_UNEXPECTED_FILE"
+        ? "Upload one image using the 'attachment' field."
+        : "The uploaded file could not be accepted.";
+  } else if (error.type === "entity.parse.failed") {
     statusCode = 400;
     message = "Request body contains malformed JSON.";
   } else if (error.name === "ValidationError") {

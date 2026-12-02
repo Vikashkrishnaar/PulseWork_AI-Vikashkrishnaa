@@ -29,6 +29,14 @@ const taskSchema = new mongoose.Schema(
     dueDate: {
       type: Date,
     },
+    attachmentUrl: {
+      type: String,
+      default: null,
+    },
+    attachmentPublicId: {
+      type: String,
+      default: null,
+    },
   },
   { timestamps: true }
 );

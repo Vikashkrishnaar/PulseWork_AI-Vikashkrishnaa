@@ -2,9 +2,11 @@ import { Bell, ChevronDown, Menu, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTasks } from '../../hooks/useTasks'
+import { useAuth } from '../../context/AuthContext'
 
 export function Navbar({ onMenuClick }) {
   const { search, setSearch } = useTasks()
+  const { user, logout } = useAuth()
   const [profileOpen, setProfileOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const navigate = useNavigate()
@@ -13,6 +15,14 @@ export function Navbar({ onMenuClick }) {
     event.preventDefault()
     navigate('/tasks')
   }
+
+  async function handleLogout() {
+    await logout()
+    setProfileOpen(false)
+    navigate('/login', { replace: true })
+  }
+
+  const initials = user?.name?.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'U'
 
   return (
     <header className="topbar">
@@ -56,17 +66,18 @@ export function Navbar({ onMenuClick }) {
             aria-expanded={profileOpen}
             onClick={() => setProfileOpen((open) => !open)}
           >
-            <span className="avatar">MC</span>
-            <span className="profile-trigger-copy"><strong>Maya Chen</strong><small>Workspace admin</small></span>
+            <span className="avatar">{initials}</span>
+            <span className="profile-trigger-copy"><strong>{user?.name || 'User'}</strong><small>{user?.role || 'Member'}</small></span>
             <ChevronDown size={15} />
           </button>
           {profileOpen && (
             <div className="popover profile-popover">
-              <strong>Maya Chen</strong>
-              <p>Signed in to Acme Studio</p>
+              <strong>{user?.name}</strong>
+              <p>{user?.email}</p>
               <button type="button" onClick={() => { setProfileOpen(false); navigate('/settings') }}>
                 Account settings
               </button>
+              <button type="button" onClick={handleLogout}>Sign out</button>
             </div>
           )}
         </div>

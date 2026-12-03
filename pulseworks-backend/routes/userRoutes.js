@@ -3,8 +3,6 @@ const { body, param, validationResult } = require("express-validator");
 const User = require("../models/User");
 
 const router = express.Router();
-const allowedRoles = ["Admin", "Manager", "Member"];
-
 function allowOnlyFields(allowedFields) {
   return (req, res, next) => {
     if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
@@ -50,7 +48,8 @@ function validateRequest(req, res, next) {
   next();
 }
 
-const userFields = ["name", "email", "role"];
+const userFields = ["name", "email"];
+const createUserFields = ["name", "email", "password"];
 const validateUserFields = [
   body("name")
     .optional()
@@ -76,13 +75,6 @@ const validateUserFields = [
     })
     .isEmail()
     .withMessage("Enter a valid email address."),
-  body("role")
-    .optional()
-    .isString()
-    .withMessage("Role must be a string.")
-    .bail()
-    .isIn(allowedRoles)
-    .withMessage(`Role must be one of: ${allowedRoles.join(", ")}.`),
 ];
 
 router.get("/", async (req, res) => {
@@ -105,7 +97,7 @@ router.get(
 
 router.post(
   "/",
-  allowOnlyFields(userFields),
+  allowOnlyFields(createUserFields),
   body("name")
     .isString()
     .withMessage("Name must be a string.")
@@ -128,19 +120,17 @@ router.post(
     })
     .isEmail()
     .withMessage("Enter a valid email address."),
-  body("role")
-    .optional()
+  body("password")
     .isString()
-    .withMessage("Role must be a string.")
-    .bail()
-    .isIn(allowedRoles)
-    .withMessage(`Role must be one of: ${allowedRoles.join(", ")}.`),
+    .isLength({ min: 6 })
+    .withMessage("Password must be at least 6 characters long."),
   validateRequest,
   async (req, res) => {
     const user = await User.create({
       name: req.body.name,
       email: req.body.email,
-      ...(req.body.role !== undefined && { role: req.body.role }),
+      password: req.body.password,
+      role: "Member",
     });
     res.status(201).json({ success: true, data: user });
   }

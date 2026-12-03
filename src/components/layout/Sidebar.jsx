@@ -6,11 +6,13 @@ import {
   ChevronLeft,
   FileText,
   LayoutDashboard,
+  ShieldCheck,
   Settings2,
   UsersRound,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useTasks } from '../../hooks/useTasks'
+import { useAuth } from '../../context/AuthContext'
 
 const navigation = [
   { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
@@ -24,7 +26,9 @@ const navigation = [
 
 export function Sidebar({ open, onClose }) {
   const { tasks } = useTasks()
+  const { user } = useAuth()
   const openTaskCount = tasks.filter((task) => task.status !== 'Completed').length
+  const initials = user?.name?.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'U'
 
   return (
     <>
@@ -56,6 +60,16 @@ export function Sidebar({ open, onClose }) {
               {label === 'Tasks' && <span className="nav-count">{openTaskCount}</span>}
             </NavLink>
           ))}
+          {user?.role === 'Admin' && (
+            <NavLink
+              to="/admin"
+              onClick={onClose}
+              className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`}
+            >
+              <ShieldCheck size={18} strokeWidth={1.8} />
+              <span>Admin Dashboard</span>
+            </NavLink>
+          )}
         </nav>
 
         <div className="sidebar-bottom">
@@ -68,8 +82,8 @@ export function Sidebar({ open, onClose }) {
             <span>Settings</span>
           </NavLink>
           <div className="sidebar-profile">
-            <div className="avatar avatar-small">MC</div>
-            <div className="profile-copy"><strong>Maya Chen</strong><span>Admin</span></div>
+            <div className="avatar avatar-small">{initials}</div>
+            <div className="profile-copy"><strong>{user?.name || 'User'}</strong><span>{user?.role || 'Member'}</span></div>
             <span className="online-dot" />
           </div>
         </div>

@@ -1,6 +1,6 @@
 # PulseWorks Backend
 
-A small Express and MongoDB API for the PulseWorks AI workspace. It uses CommonJS and does not include authentication.
+A small Express and MongoDB API for the PulseWorks AI workspace. It uses CommonJS, cookie-based JWT authentication, and a rate-limited AI task summarization endpoint.
 
 ## Requirements
 
@@ -16,9 +16,9 @@ npm install
 Copy-Item .env.example .env
 ```
 
-In `.env`, set `MONGO_URI` to your MongoDB connection string, `FRONTEND_URL` to the exact origin of the frontend, and the three Cloudinary values from your Cloudinary dashboard. The default local values use MongoDB at `127.0.0.1:27017` and Vite at `http://localhost:5173`.
+In `.env`, set `MONGO_URI` to your MongoDB connection string, `FRONTEND_URL` to the exact origin of the frontend, the three Cloudinary values from your Cloudinary dashboard, and `OPENAI_API_KEY` and `OPENAI_MODEL` for task summaries. The default local values use MongoDB at `127.0.0.1:27017` and Vite at `http://localhost:5173`.
 
-Create a free Cloudinary account, then copy the cloud name, API key, and API secret from the Cloudinary dashboard into `.env`. Keep `.env` private; only the backend uses the API secret. `.env.example` contains placeholders.
+Create a free Cloudinary account, then copy the cloud name, API key, and API secret from the Cloudinary dashboard into `.env`. Add your OpenAI API key and a model name there as well. Keep `.env` private; these credentials are used only by the backend. `.env.example` contains placeholders.
 
 ## Start the server
 
@@ -38,6 +38,11 @@ Use `npm start` for a normal start. The API listens on port 5000 by default and 
 | GET, POST | `/api/tasks` | List or create tasks |
 | GET, PUT, DELETE | `/api/tasks/:id` | Read, update, or delete one task |
 | POST | `/api/tasks/:id/attachments` | Upload one JPEG, PNG, or WEBP image (maximum 5 MB) |
+| POST | `/api/tasks/:id/summarize` | Generate a task summary (JWT cookie required; 5 requests per user per 15 minutes) |
+
+Task summaries are fetched from the MongoDB task record; request-body task details are not accepted. The endpoint requires the existing `pulseworks_token` authentication cookie. Requests without a valid MongoDB task ID return `400`; missing tasks return `404`; AI provider failures return a generic `502`. The in-memory rate limit returns `429` after five requests per authenticated user in 15 minutes.
+
+The React task cards currently use local-storage demo tasks with non-MongoDB IDs. Summary requests from those demo cards will receive a `400`; use a card backed by a MongoDB task record to test summaries. The frontend uses its existing Axios client, which sends authentication cookies.
 
 JSON writes accept only documented fields. User roles are `Admin`, `Manager`, and `Member` (default: `Member`). Task statuses are `Todo`, `In Progress`, `Review`, and `Completed`; priorities are `Low`, `Medium`, `High`, and `Urgent`. A task's `assignedTo` value must be an existing user's MongoDB ID.
 

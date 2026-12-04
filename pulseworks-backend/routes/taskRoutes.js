@@ -1,12 +1,28 @@
 const express = require("express");
 const { body, param, validationResult } = require("express-validator");
+const { rateLimit } = require("express-rate-limit");
 const Task = require("../models/Task");
 const User = require("../models/User");
 const cloudinary = require("../config/cloudinary");
 const { uploadAttachment, validateAttachmentContent } = require("../middleware/uploadMiddleware");
+const { authenticate } = require("../middleware/authMiddleware");
+const { summarizeTask } = require("../services/aiService");
 const { Readable } = require("node:stream");
 
 const router = express.Router();
+const summarizeRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  keyGenerator: (req) => req.user._id.toString(),
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({
+      success: false,
+      message: "Too many summary requests. Please try again later.",
+    });
+  },
+});
 const taskFields = [
   "title",
   "description",
@@ -214,6 +230,23 @@ router.get("/", async (req, res) => {
     .sort({ createdAt: -1 });
   res.json({ success: true, count: tasks.length, data: tasks });
 });
+
+router.post(
+  "/:id/summarize",
+  authenticate,
+  summarizeRateLimiter,
+  param("id").isMongoId().withMessage("Task ID must be a valid MongoDB ID."),
+  validateRequest,
+  async (req, res) => {
+    const task = await Task.findById(req.params.id);
+    if (!task) {
+      return res.status(404).json({ success: false, message: "Task not found." });
+    }
+
+    const summary = await summarizeTask(task.title, task.description);
+    res.json({ success: true, summary });
+  }
+);
 
 router.get(
   "/:id",

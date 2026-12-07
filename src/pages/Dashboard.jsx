@@ -14,6 +14,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { TaskCard } from '../components/dashboard/TaskCard'
 import { useTasks } from '../hooks/useTasks'
+import { WorkspacePanel } from '../components/dashboard/WorkspacePanel'
 
 const TaskAnalyticsChart = lazy(() => import('../components/dashboard/TaskAnalyticsChart'))
 
@@ -142,6 +143,7 @@ export function Dashboard() {
           <div className="empty-state"><div className="empty-icon"><CheckCircle2 size={22} /></div><h3>Your task list is clear</h3><p>Create a task to give your team a next step.</p><button className="button button-primary" onClick={openCreate}><Plus size={16} /> Create task</button></div>
         )}
       </section>
+      <WorkspacePanel />
     </div>
   )
 }

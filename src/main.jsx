@@ -5,14 +5,17 @@ import App from './App.jsx'
 import { TaskProvider } from './context/TaskContext.jsx'
 import { Toaster } from 'sonner'
 import { AuthProvider } from './context/AuthContext'
+import { WorkspaceRealtimeProvider } from './context/WorkspaceRealtimeContext'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AuthProvider>
-      <TaskProvider>
-        <App />
-        <Toaster position="top-right" richColors />
-      </TaskProvider>
+      <WorkspaceRealtimeProvider>
+        <TaskProvider>
+          <App />
+          <Toaster position="top-right" richColors />
+        </TaskProvider>
+      </WorkspaceRealtimeProvider>
     </AuthProvider>
   </StrictMode>,
 )

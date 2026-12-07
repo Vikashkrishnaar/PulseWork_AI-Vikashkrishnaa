@@ -2,10 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { TaskContext } from './TaskContext.js'
 import { readTasks, saveTasks } from '../services/taskStorage'
-
-function createId() {
-  return globalThis.crypto?.randomUUID?.() ?? `task-${Date.now()}-${Math.random().toString(36).slice(2)}`
-}
+import { api } from '../services/api'
 
 export function TaskProvider({ children }) {
   const [tasks, setTasks] = useState(() => readTasks())
@@ -23,18 +20,70 @@ export function TaskProvider({ children }) {
     }
   }, [tasks])
 
-  const createTask = useCallback((task) => {
-    const now = new Date().toISOString()
-    setTasks((current) => [{ ...task, id: createId(), createdAt: now, updatedAt: now }, ...current])
+  useEffect(() => {
+    api.get('/tasks')
+      .then((response) => {
+        const backendTasks = response.data.data.map((task) => ({
+          ...task,
+          id: task._id,
+          assignee: task.assignedTo?.name || '',
+          dueDate: task.dueDate ? task.dueDate.slice(0, 10) : '',
+          tags: task.tags || [],
+        }))
+        setTasks(backendTasks)
+      })
+      .catch(() => {
+        // Keep local tasks available if the backend is temporarily unavailable.
+      })
   }, [])
 
-  const updateTask = useCallback((id, updates) => {
+  const createTask = useCallback(async (task) => {
+    const response = await api.post('/tasks', {
+      title: task.title,
+      description: task.description,
+      status: task.status,
+      priority: task.priority,
+      dueDate: task.dueDate || undefined,
+    })
+    const created = {
+      ...response.data.data,
+      id: response.data.data._id,
+      assignee: task.assignee || '',
+      dueDate: task.dueDate || '',
+      tags: task.tags || [],
+    }
+    setTasks((current) => [created, ...current])
+    return created
+  }, [])
+
+  const updateTask = useCallback(async (id, updates) => {
+    if (updates.attachmentUrl) {
+      setTasks((current) => current.map((task) => (
+        task.id === id ? { ...task, ...updates, updatedAt: new Date().toISOString() } : task
+      )))
+      return
+    }
+
+    const payload = {}
+    for (const field of ['title', 'description', 'status', 'priority', 'dueDate']) {
+      if (updates[field] !== undefined) payload[field] = updates[field] || undefined
+    }
+    const response = await api.put(`/tasks/${id}`, payload)
+    const updated = {
+      ...response.data.data,
+      id: response.data.data._id,
+      assignee: updates.assignee || '',
+      dueDate: response.data.data.dueDate ? response.data.data.dueDate.slice(0, 10) : '',
+      tags: updates.tags || [],
+    }
     setTasks((current) => current.map((task) => (
-      task.id === id ? { ...task, ...updates, updatedAt: new Date().toISOString() } : task
+      task.id === id ? updated : task
     )))
+    return updated
   }, [])
 
-  const deleteTask = useCallback((id) => {
+  const deleteTask = useCallback(async (id) => {
+    await api.delete(`/tasks/${id}`)
     setTasks((current) => current.filter((task) => task.id !== id))
   }, [])
 

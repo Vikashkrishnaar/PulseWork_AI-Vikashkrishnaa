@@ -29,11 +29,11 @@ export function DashboardLayout() {
 
   async function saveTask(values, taskId = editingTask?.id) {
     if (values.attachmentUrl) {
-      updateTask(taskId, values)
+      await updateTask(taskId, values)
       return
     }
-    if (editingTask) updateTask(editingTask.id, values)
-    else createTask(values)
+    if (editingTask) await updateTask(editingTask.id, values)
+    else await createTask(values)
     closeForm()
   }
 

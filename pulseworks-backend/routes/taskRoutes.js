@@ -7,6 +7,7 @@ const cloudinary = require("../config/cloudinary");
 const { uploadAttachment, validateAttachmentContent } = require("../middleware/uploadMiddleware");
 const { authenticate } = require("../middleware/authMiddleware");
 const { summarizeTask } = require("../services/aiService");
+const Activity = require("../models/Activity");
 const { Readable } = require("node:stream");
 
 const router = express.Router();
@@ -263,6 +264,7 @@ router.get(
 
 router.post(
   "/",
+  authenticate,
   allowOnlyFields,
   ...validateTaskFields(true),
   validateRequest,
@@ -270,12 +272,26 @@ router.post(
     await verifyAssignedUser(req.body.assignedTo);
     const task = await Task.create(pickTaskFields(req.body));
     await task.populate(populateAssignee);
+    const activity = await Activity.create({
+      action: "Task Created",
+      taskTitle: task.title,
+      user: req.user._id,
+    });
+    await activity.populate("user", "name");
+    req.app.get("io")?.to("workspace").emit("activity:new", {
+      id: activity._id,
+      action: activity.action,
+      taskTitle: activity.taskTitle,
+      actorName: activity.user.name,
+      createdAt: activity.createdAt,
+    });
     res.status(201).json({ success: true, data: task });
   }
 );
 
 router.put(
   "/:id",
+  authenticate,
   allowOnlyFields,
   param("id").isMongoId().withMessage("Task ID must be a valid MongoDB ID."),
   ...validateTaskFields(false),
@@ -293,12 +309,26 @@ router.put(
     if (!task) {
       return res.status(404).json({ success: false, message: "Task not found." });
     }
+    const activity = await Activity.create({
+      action: "Task Updated",
+      taskTitle: task.title,
+      user: req.user._id,
+    });
+    await activity.populate("user", "name");
+    req.app.get("io")?.to("workspace").emit("activity:new", {
+      id: activity._id,
+      action: activity.action,
+      taskTitle: activity.taskTitle,
+      actorName: activity.user.name,
+      createdAt: activity.createdAt,
+    });
     res.json({ success: true, data: task });
   }
 );
 
 router.delete(
   "/:id",
+  authenticate,
   param("id").isMongoId().withMessage("Task ID must be a valid MongoDB ID."),
   validateRequest,
   async (req, res) => {
@@ -306,6 +336,19 @@ router.delete(
     if (!task) {
       return res.status(404).json({ success: false, message: "Task not found." });
     }
+    const activity = await Activity.create({
+      action: "Task Deleted",
+      taskTitle: task.title,
+      user: req.user._id,
+    });
+    await activity.populate("user", "name");
+    req.app.get("io")?.to("workspace").emit("activity:new", {
+      id: activity._id,
+      action: activity.action,
+      taskTitle: activity.taskTitle,
+      actorName: activity.user.name,
+      createdAt: activity.createdAt,
+    });
     res.json({ success: true, message: "Task deleted successfully." });
   }
 );

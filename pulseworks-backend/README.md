@@ -16,7 +16,7 @@ npm install
 Copy-Item .env.example .env
 ```
 
-In `.env`, set `MONGO_URI` to your MongoDB connection string, `FRONTEND_URL` to the exact origin of the frontend, the three Cloudinary values from your Cloudinary dashboard, and `OPENAI_API_KEY` and `OPENAI_MODEL` for task summaries. The default local values use MongoDB at `127.0.0.1:27017` and Vite at `http://localhost:5173`.
+In `.env`, set `MONGO_URI` to your MongoDB connection string, `FRONTEND_URL` to the exact origin of the frontend, the three Cloudinary values from your Cloudinary dashboard, and `OPENAI_API_KEY` and `OPENAI_MODEL` for task summaries. The default local values use MongoDB at `127.0.0.1:27017` and Vite at `http://127.0.0.1:5173`. Use the same `127.0.0.1` hostname for the frontend and API so authentication cookies are available to Socket.IO.
 
 Create a free Cloudinary account, then copy the cloud name, API key, and API secret from the Cloudinary dashboard into `.env`. Add your OpenAI API key and a model name there as well. Keep `.env` private; these credentials are used only by the backend. `.env.example` contains placeholders.
 

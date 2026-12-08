@@ -1,49 +1,15 @@
 require("dotenv").config();
 
-const express = require("express");
 const http = require("node:http");
 const jwt = require("jsonwebtoken");
 const cookie = require("cookie");
 const { Server } = require("socket.io");
-const helmet = require("helmet");
-const cors = require("cors");
-const cookieParser = require("cookie-parser");
 const connectDB = require("./config/db");
-const userRoutes = require("./routes/userRoutes");
-const taskRoutes = require("./routes/taskRoutes");
-const authRoutes = require("./routes/authRoutes");
-const adminRoutes = require("./routes/adminRoutes");
-const activityRoutes = require("./routes/activityRoutes");
-const chatRoutes = require("./routes/chatRoutes");
 const User = require("./models/User");
 const ChatMessage = require("./models/ChatMessage");
-const notFoundMiddleware = require("./middleware/notFoundMiddleware");
-const errorMiddleware = require("./middleware/errorMiddleware");
+const app = require("./app");
 
-const app = express();
-
-app.use(helmet());
-app.use(
-  cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:5173",
-    credentials: true,
-  })
-);
-app.use(express.json({ limit: "10kb" }));
-app.use(cookieParser());
-
-app.get("/api/health", (req, res) => {
-  res.json({ success: true, status: "ok" });
-});
-app.use("/api/users", userRoutes);
-app.use("/api/tasks", taskRoutes);
-app.use("/api/auth", authRoutes);
-app.use("/api/admin", adminRoutes);
-app.use("/api/activity", activityRoutes);
-app.use("/api/chat", chatRoutes);
-
-app.use(notFoundMiddleware);
-app.use(errorMiddleware);
+const { allowedFrontendOrigins } = app;
 
 async function startServer() {
   await connectDB();
@@ -52,7 +18,7 @@ async function startServer() {
   const httpServer = http.createServer(app);
   const io = new Server(httpServer, {
     cors: {
-      origin: process.env.FRONTEND_URL || "http://localhost:5173",
+      origin: Array.from(allowedFrontendOrigins),
       credentials: true,
     },
   });
@@ -61,7 +27,7 @@ async function startServer() {
 
   io.use(async (socket, next) => {
     try {
-      const cookies = cookie.parse(socket.handshake.headers.cookie || "");
+      const cookies = cookie.parseCookie(socket.handshake.headers.cookie || "");
       const token = cookies.pulseworks_token;
       if (!token) {
         return next(new Error("Authentication required."));

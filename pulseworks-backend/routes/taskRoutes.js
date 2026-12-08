@@ -282,6 +282,7 @@ router.post(
       id: activity._id,
       action: activity.action,
       taskTitle: activity.taskTitle,
+      actorId: activity.user._id,
       actorName: activity.user.name,
       createdAt: activity.createdAt,
     });
@@ -319,6 +320,7 @@ router.put(
       id: activity._id,
       action: activity.action,
       taskTitle: activity.taskTitle,
+      actorId: activity.user._id,
       actorName: activity.user.name,
       createdAt: activity.createdAt,
     });
@@ -346,6 +348,7 @@ router.delete(
       id: activity._id,
       action: activity.action,
       taskTitle: activity.taskTitle,
+      actorId: activity.user._id,
       actorName: activity.user.name,
       createdAt: activity.createdAt,
     });

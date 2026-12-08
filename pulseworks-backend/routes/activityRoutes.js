@@ -15,6 +15,7 @@ router.get("/", authenticate, async (req, res, next) => {
       id: activity._id,
       action: activity.action,
       taskTitle: activity.taskTitle,
+      actorId: activity.user?._id,
       actorName: activity.user?.name || "Unknown user",
       createdAt: activity.createdAt,
     }));

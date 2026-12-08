@@ -15,7 +15,7 @@ cp .env.example .env
 npm run dev
 ```
 
-In PowerShell, use `Copy-Item .env.example .env` instead of `cp`. The Tasks page reads sample user data from JSONPlaceholder by default. To point the Axios client at the local backend (including attachment uploads), set `VITE_API_BASE_URL=http://localhost:5000/api` in `.env` and restart Vite. Existing tasks in this demo are stored in browser `localStorage`; when editing one, paste the ID of an existing MongoDB task into the attachment section to upload an image to that backend task.
+In PowerShell, use `Copy-Item .env.example .env` instead of `cp`. The Tasks page reads sample user data from JSONPlaceholder by default. To point the Axios client at the local backend (including attachment uploads), set `VITE_API_BASE_URL=http://127.0.0.1:5000/api` in `.env` and restart Vite. Keep the frontend and backend on the same host (`127.0.0.1`) so the browser sends the authentication cookie to both the API and Socket.IO. Existing tasks in this demo are stored in browser `localStorage`; when editing one, paste the ID of an existing MongoDB task into the attachment section to upload an image to that backend task.
 
 ## Task image attachments
 

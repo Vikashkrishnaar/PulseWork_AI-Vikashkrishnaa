@@ -110,7 +110,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .icon-button:hover { background: #f5f5fa; color: #5146aa; }
 .notification-button { position: relative; }
-.notification-dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border: 1px solid #fff; border-radius: 50%; background: #ef7c78; }
+.notification-count {
+  position: absolute; top: 1px; right: -3px; min-width: 16px; height: 16px; display: grid; place-items: center;
+  padding: 0 4px; border: 1px solid #fff; border-radius: 10px; background: #ef7c78; color: #fff; font-size: 8px; font-weight: 700;
+}
 .topbar-divider { width: 1px; height: 25px; background: var(--line); }
 .profile-trigger { display: flex; align-items: center; gap: 9px; padding: 4px; border: 0; background: transparent; color: #9295a8; }
 .profile-trigger-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
@@ -124,6 +127,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .popover strong { font-size: 12px; }
 .popover p { margin: 7px 0 0; color: #8d91a5; font-size: 11px; line-height: 1.5; }
+.notification-popover { width: min(360px, calc(100vw - 24px)); padding: 12px; }
+.notification-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 3px 9px; border-bottom: 1px solid var(--line); }
+.notification-heading strong { color: #34384d; }
+.mark-read-button { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 0; background: transparent; color: #6255c2; font-size: 10px; }
+.mark-read-button:disabled { color: #a1a4b4; cursor: default; }
+.notification-empty { padding: 9px 3px 2px; }
+.notification-list { max-height: 340px; overflow-y: auto; margin: 0; padding: 4px 0 0; list-style: none; }
+.notification-list li + li { border-top: 1px solid #f0f0f5; }
+.notification-item {
+  width: 100%; display: flex; align-items: flex-start; gap: 9px; padding: 10px 5px; border: 0; border-radius: 7px;
+  background: #fff; color: inherit; text-align: left;
+}
+.notification-item:hover, .notification-item.is-unread { background: #f7f6fc; }
+.notification-type-icon { flex: 0 0 auto; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 7px; background: #eeecfb; color: #6255c2; }
+.notification-copy { min-width: 0; flex: 1; display: grid; gap: 3px; }
+.notification-copy strong { color: #41445a; font-size: 10px; }
+.notification-copy > span { overflow: hidden; color: #777b90; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.notification-copy small { color: #a1a4b4; font-size: 9px; }
+.notification-unread-dot { flex: 0 0 auto; width: 7px; height: 7px; margin-top: 5px; border-radius: 50%; background: #6255c2; }
 .profile-popover button { margin-top: 12px; padding: 7px 9px; border: 0; border-radius: 6px; background: #f3f2fb; color: #5f53bd; font-size: 11px; }
 .mobile-menu { display: none; }
 

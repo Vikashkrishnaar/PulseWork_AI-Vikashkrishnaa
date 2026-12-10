@@ -28,8 +28,9 @@ function readNotifications(userId) {
 
 function getSocketUrl() {
   if (import.meta.env.VITE_SOCKET_URL) return import.meta.env.VITE_SOCKET_URL
-  const apiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
-  return apiUrl.replace(/\/api\/?$/, '')
+  const apiUrl = import.meta.env.VITE_API_BASE_URL || '/api'
+  const origin = apiUrl.replace(/\/api\/?$/, '')
+  return origin || undefined
 }
 
 export function WorkspaceRealtimeProvider({ children }) {

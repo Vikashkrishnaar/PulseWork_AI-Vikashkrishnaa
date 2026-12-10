@@ -3,8 +3,13 @@ require("dotenv").config();
 const http = require("node:http");
 const jwt = require("jsonwebtoken");
 const cookie = require("cookie");
+const mongoose = require("mongoose");
 const { Server } = require("socket.io");
 const connectDB = require("./config/db");
+const {
+  connectToMongoDB,
+  disconnectFromMongoDB,
+} = require("./config/mongoClient");
 const User = require("./models/User");
 const ChatMessage = require("./models/ChatMessage");
 const app = require("./app");
@@ -12,7 +17,13 @@ const app = require("./app");
 const { allowedFrontendOrigins } = app;
 
 async function startServer() {
-  await connectDB();
+  const mongoClient = await connectToMongoDB();
+  try {
+    await connectDB();
+  } catch (error) {
+    await disconnectFromMongoDB().catch(() => {});
+    throw error;
+  }
 
   const port = Number(process.env.PORT) || 5000;
   const httpServer = http.createServer(app);
@@ -24,6 +35,7 @@ async function startServer() {
   });
 
   app.set("io", io);
+  app.set("mongoClient", mongoClient);
 
   io.use(async (socket, next) => {
     try {
@@ -86,6 +98,19 @@ async function startServer() {
   httpServer.listen(port, () => {
     console.log(`PulseWorks API listening on port ${port}.`);
   });
+
+  let shuttingDown = false;
+  const shutdown = async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+
+    await new Promise((resolve) => httpServer.close(resolve));
+    await Promise.allSettled([disconnectFromMongoDB(), mongoose.disconnect()]);
+    process.exit(0);
+  };
+
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 }
 
 if (require.main === module) {
